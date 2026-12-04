@@ -1,0 +1,11 @@
+
+langgraph
+langchain
+langchain-core
+langchain-groq
+langchain-community
+python-dotenv
+pydantic
+requests
+packaging
+jsonpointer
