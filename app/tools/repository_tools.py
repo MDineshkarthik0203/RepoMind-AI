@@ -2,6 +2,8 @@ import os
 from pathlib import Path
 from datetime import datetime
 import fnmatch
+from packaging.requirements import Requirement
+import tomllib
 
 def get_repository_structure(repo_path: str):
 
@@ -148,22 +150,49 @@ def find_files(repo_path:str,pattern:str):
 
                 )
 
+def get_requirements(repo_path:str):
+    requirements_file=os.path.join(repo_path,"requirements.txt")
+    if not os.path.isfile(requirements_file):
+        raise ValueError("requirements.txt not found in the repository root")
+    dependencies=[]
+    with open(requirements_file,"r",encoding="utf-8") as f:
+        for line in f:
+            line=line.strip()
+            if line is not None and line and not line.startswith("#"):
+                requirement = Requirement(line)
+                dependencies.append({
+                    "name": requirement.name,
+                    "version": str(requirement.specifier) or None
+                })
+    return dependencies
+
+
+def get_project_dependencies(repo_path:str):
+        pyproject_file=os.path.join(repo_path,"pyproject.toml")
+        if not os.path.isfile(pyproject_file):
+            raise ValueError("pyproject.toml not found in the repository root")
+        
+        try:
+            with open(pyproject_file,"rb") as f:
+                pyproject_data=tomllib.load(f)
+                raw_dependencies=(pyproject_data.get("project",{})).get("dependencies",{})
+                dependencies=[]
+                for line in raw_dependencies:
+                    requirement=Requirement(line)
+                    dependencies.append({
+                        "name":requirement.name,
+                        "version":str(requirement.specifier) or None
+                    })
+                return dependencies
+        except tomllib.TOMLDecodeError as e:
+            raise ValueError(f"Error parsing pyproject.toml: {e}")
+
+
 if __name__ == "__main__":
 
     repo = r"C:\Users\ss\OneDrive\Desktop\RepoPilot-AI\RepoGuardian-AI"
 
-    print("\n--- Repository Structure ---")
-    print(get_repository_structure(repo))
+    results = get_project_dependencies(repo)
 
-    print("\n--- Read File ---")
-    print(read_file(repo, "main.py"))
-
-    print("\n--- Search Code ---")
-    print(search_code(repo, "ChatGroq"))
-
-    print("\n--- File Information ---")
-    print(get_file_info(repo, "main.py"))
-
-    print("\n--- Find Python Files ---")
-    for file in find_files(repo, "*.py"):
-        print(file)
+    for dependency in results:
+        print(dependency)
