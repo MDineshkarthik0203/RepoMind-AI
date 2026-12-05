@@ -216,3 +216,38 @@ def get_package_json_dependencies(repo_path:str):
         except json.JSONDecodeError as e:
             raise ValueError(f"Error parsing package.json: {e}")
         
+def get_all_dependencies(repo_path:str):
+    requirement_file=os.path.join(repo_path,"requirements.txt")
+    pyproject_file=os.path.join(repo_path,"pyproject.toml")
+    package_json_file=os.path.join(repo_path,"package.json")
+    if not os.path.isfile(requirement_file) and not os.path.isfile(pyproject_file) and not os.path.isfile(package_json_file):
+        raise ValueError("No recognized dependency files found in the repository root")
+    dependencies = []
+    try:
+        if os.path.isfile(requirement_file):
+            
+            for dep in get_requirements(repo_path):
+                dependencies.append({
+                    "name":dep["name"],
+                    "version":dep["version"],
+                    "source":"requirements.txt"
+                })
+        if os.path.isfile(pyproject_file):
+            for dep in get_project_dependencies(repo_path):
+                dependencies.append({
+                    "name":dep["name"],
+                    "version":dep["version"],
+                    "source":"pyproject.toml"
+                })
+        if os.path.isfile(package_json_file):
+            for dep in get_package_json_dependencies(repo_path):
+                dependencies.append({
+                    "name":dep["name"],
+                    "version":dep["version"],
+                    "type":dep["type"],
+                    "source":"package.json"
+            })
+        return dependencies
+    except ValueError as e:
+        raise ValueError(f"Error retrieving dependencies: {e}")
+    
