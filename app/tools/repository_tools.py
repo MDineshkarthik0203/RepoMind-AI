@@ -4,6 +4,7 @@ from datetime import datetime
 import fnmatch
 from packaging.requirements import Requirement
 import tomllib
+import json
 
 def get_repository_structure(repo_path: str):
 
@@ -188,11 +189,30 @@ def get_project_dependencies(repo_path:str):
             raise ValueError(f"Error parsing pyproject.toml: {e}")
 
 
-if __name__ == "__main__":
+def get_package_json_dependencies(repo_path:str):
+    package_json_file=os.path.join(repo_path,"package.json")
+    if not os.path.isfile(package_json_file):
+        raise ValueError("package.json not found in the repository root")
+    with open(package_json_file,"r",encoding="utf-8") as f:
+        try:
+            package=json.load(f)
+            production_dependencies=package.get("dependencies",{})
+            development_dependencies=package.get("devDependencies",{})
 
-    repo = r"C:\Users\ss\OneDrive\Desktop\RepoPilot-AI\RepoGuardian-AI"
-
-    results = get_project_dependencies(repo)
-
-    for dependency in results:
-        print(dependency)
+            dependencies=[]
+            for name, version in production_dependencies.items():
+                dependencies.append({
+                    "name":name,
+                    "version":version,
+                    "type":"production"
+                })
+            for name, version in development_dependencies.items():
+                dependencies.append({
+                    "name":name,
+                    "version":version,
+                    "type":"development"
+                })
+            return dependencies
+        except json.JSONDecodeError as e:
+            raise ValueError(f"Error parsing package.json: {e}")
+        
